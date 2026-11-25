@@ -36,16 +36,16 @@ const pages: Record<Section, {
     tableTitle: "Daftar pelanggan",
     note: "Data demo untuk kebutuhan presentasi.",
     columns: ["Pelanggan", "Email", "Dokumen", "Riwayat sewa", "Status", "Aksi"],
-    rows: [["Budi Santoso", "budi@email.com", "KTP & SIM", "3 kali", "Menunggu", "Lihat"], ["Nadia Putri", "nadia@email.com", "KTP & SIM", "5 kali", "Terverifikasi", "Lihat"], ["Rizky Pratama", "rizky@email.com", "KTP & SIM", "2 kali", "Terverifikasi", "Lihat"]],
+    rows: [["Budi Santoso", "budi@email.com", "KTP", "3 kali", "Menunggu", "Lihat"], ["Nadia Putri", "nadia@email.com", "KTP", "5 kali", "Terverifikasi", "Lihat"], ["Rizky Pratama", "rizky@email.com", "KTP", "2 kali", "Terverifikasi", "Lihat"]],
   },
   verifikasi: {
     eyebrow: "Operasional",
     title: "Verifikasi dokumen",
-    description: "Periksa kelengkapan KTP dan SIM pelanggan sebelum booking diproses.",
+    description: "Periksa kelengkapan KTP pelanggan sebelum booking diproses.",
     tableTitle: "Antrean verifikasi",
     note: "Data demo untuk kebutuhan presentasi.",
-    columns: ["Pelanggan", "KTP", "SIM", "Tanggal unggah", "Status", "Aksi"],
-    rows: [["Budi Santoso", "Tersedia", "Tersedia", "14 Sep 2026", "Menunggu", "Periksa"], ["Dewi Kartika", "Tersedia", "Tersedia", "14 Sep 2026", "Menunggu", "Periksa"], ["Fajar Nugraha", "Tersedia", "Belum unggah", "13 Sep 2026", "Belum lengkap", "Periksa"]],
+    columns: ["Pelanggan", "KTP", "Tanggal unggah", "Status", "Aksi"],
+    rows: [["Budi Santoso", "Tersedia", "14 Sep 2026", "Menunggu", "Periksa"], ["Dewi Kartika", "Tersedia", "14 Sep 2026", "Menunggu", "Periksa"], ["Fajar Nugraha", "Belum unggah", "13 Sep 2026", "Belum lengkap", "Periksa"]],
   },
   laporan: {
     eyebrow: "Analitik",
@@ -82,7 +82,7 @@ export function AdminDataPage({ section }: { section: Section }) {
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
-            <thead className="bg-[#F8FAFC] text-xs text-[#526177]">
+            <thead className="bg-white text-xs text-[#526177]">
               <tr>{page.columns.map((column) => <th key={column} className="px-5 py-3 font-medium">{column}</th>)}</tr>
             </thead>
             <tbody className="divide-y divide-[#EDF0F3]">

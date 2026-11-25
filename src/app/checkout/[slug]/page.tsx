@@ -183,21 +183,16 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
                     <Icon name="calendar" className="h-5 w-5 text-[#0E3FA8]" />
                     {t("Jadwal Sewa", "Rental Schedule")}
                   </p>
-                  <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     <label className="block">
                       <span className="text-xs font-semibold text-[#667085]">{t("Tanggal mulai", "Start date")}</span>
-                      <input type="date" name="startDate" defaultValue="2026-10-24" required className="mt-1.5 h-11 w-full rounded-lg border border-[#C8D0DD] bg-white px-3 text-sm font-medium text-[#132033] outline-none focus:border-[#0E3FA8]" />
+                      <input type="date" name="startDate" defaultValue="2026-11-26" required className="mt-1.5 h-11 w-full rounded-lg border border-[#C8D0DD] bg-white px-3 text-sm font-medium text-[#132033] outline-none focus:border-[#0E3FA8]" />
                     </label>
                     <label className="block">
                       <span className="text-xs font-semibold text-[#667085]">{t("Tanggal selesai", "End date")}</span>
-                      <input type="date" name="endDate" defaultValue="2026-10-27" required className="mt-1.5 h-11 w-full rounded-lg border border-[#C8D0DD] bg-white px-3 text-sm font-medium text-[#132033] outline-none focus:border-[#0E3FA8]" />
-                    </label>
-                    <label className="block">
-                      <span className="text-xs font-semibold text-[#667085]">{t("Durasi (hari)", "Duration (days)")}</span>
-                      <input type="number" name="rentalDays" min="1" defaultValue={rentalDays} required className="mt-1.5 h-11 w-full rounded-lg border border-[#C8D0DD] bg-white px-3 text-sm font-medium text-[#132033] outline-none focus:border-[#0E3FA8]" />
+                      <input type="date" name="endDate" defaultValue="2026-11-29" required className="mt-1.5 h-11 w-full rounded-lg border border-[#C8D0DD] bg-white px-3 text-sm font-medium text-[#132033] outline-none focus:border-[#0E3FA8]" />
                     </label>
                   </div>
-                  <p className="mt-3 text-sm text-[#667085]">{t("Durasi", "Duration")} {rentalDays} {t("hari, lepas kunci", "days, self-drive")}</p>
                 </div>
               </div>
             </section>
@@ -220,7 +215,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
               </div>
               <div className="mt-5 flex items-start gap-3 rounded-lg bg-[#EEF5FF] p-4 text-sm font-medium text-[#4B5565]">
                 <Icon name="document" className="mt-0.5 h-5 w-5 shrink-0 text-[#0E3FA8]" />
-                <p>{t("Dokumen KTP dan SIM akan diverifikasi kembali oleh admin sebelum unit diserahkan.", "Your ID and driving license will be verified again before the vehicle is handed over.")}</p>
+                <p>{t("Dokumen KTP akan diverifikasi kembali oleh admin sebelum unit diserahkan.", "Your ID will be verified again before the vehicle is handed over.")}</p>
               </div>
             </section>
           </section>

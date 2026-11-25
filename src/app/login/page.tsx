@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { login } from "@/app/auth/actions";
+import { getCurrentUser } from "@/lib/auth";
 import { getLocale, pick } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: "Login - RentGo" };
@@ -16,7 +18,10 @@ function GoogleIcon({ className }: { className?: string }) {
 }
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
-  const [{ error, next }, locale] = await Promise.all([searchParams, getLocale()]);
+  const [{ error, next }, locale, user] = await Promise.all([searchParams, getLocale(), getCurrentUser()]);
+  if (user?.role === "ADMIN") {
+    redirect("/admin");
+  }
   const nextPath = next?.startsWith("/") && !next.startsWith("//") ? next : "";
   const t = (id: string, en: string) => pick(locale, { id, en });
   const errors: Record<string, string> = {

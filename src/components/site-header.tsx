@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { logout } from "@/app/auth/actions";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { getCurrentUser } from "@/lib/auth";
@@ -30,7 +31,10 @@ function initials(name: string) {
 
 export async function SiteHeader({ activePage }: SiteHeaderProps) {
   const [user, locale] = await Promise.all([getCurrentUser(), getLocale()]);
-  const roleLabel = user?.role === "ADMIN" ? "Admin RentGo" : pick(locale, { id: "Pelanggan RentGo", en: "RentGo Customer" });
+  if (user?.role === "ADMIN") {
+    redirect("/admin");
+  }
+  const roleLabel = pick(locale, { id: "Pelanggan RentGo", en: "RentGo Customer" });
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#E4E9F2] bg-white">
@@ -45,9 +49,6 @@ export async function SiteHeader({ activePage }: SiteHeaderProps) {
           <LanguageSwitcher locale={locale} />
           {user ? (
             <div className="flex items-center gap-2 sm:gap-4">
-              <button type="button" className="relative hidden text-[#667085] lg:block" aria-label={pick(locale, { id: "Notifikasi", en: "Notifications" })}>
-                <Icon name="bell" className="h-6 w-6" /><span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[#F04438]" />
-              </button>
               <Link href="/profile" className="flex items-center gap-3" aria-label={pick(locale, { id: "Buka profil", en: "Open profile" })}>
                 <span className="hidden text-right lg:block"><span className="block text-sm font-semibold text-[#132033]">{user.name}</span><span className="block text-xs font-semibold text-[#667085]">{roleLabel}</span></span>
                 <span className="grid h-10 w-10 place-items-center rounded-full bg-[#0E3FA8] text-sm font-semibold text-white sm:h-11 sm:w-11">{initials(user.name)}</span>
@@ -55,7 +56,12 @@ export async function SiteHeader({ activePage }: SiteHeaderProps) {
               <form action={logout} className="hidden sm:block"><button type="submit" className="grid h-10 w-10 place-items-center rounded-lg border border-[#D5DDEA] text-[#526176] hover:border-[#0E3FA8] hover:text-[#0E3FA8]" aria-label={pick(locale, { id: "Keluar", en: "Log out" })}><Icon name="logout" className="h-5 w-5" /></button></form>
             </div>
           ) : (
-            <div className="flex items-center gap-2 sm:gap-4"><Link href="/login" className="hidden text-sm font-semibold text-[#0E3FA8] sm:inline">{pick(locale, { id: "Masuk", en: "Login" })}</Link><Link href="/register" className="rounded-lg bg-[#0E3FA8] px-3 py-2.5 text-xs font-semibold text-white sm:px-5 sm:py-3 sm:text-sm">{pick(locale, { id: "Daftar", en: "Register" })}</Link></div>
+            <Link
+              href="/login"
+              className="rounded-lg bg-[#0E3FA8] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#0B348D] sm:px-5 sm:py-3 sm:text-sm"
+            >
+              {pick(locale, { id: "Masuk", en: "Login" })}
+            </Link>
           )}
         </div>
       </div>

@@ -91,10 +91,71 @@ export async function createVehicle(formData: FormData) {
 export async function updateVehicle(formData: FormData) {
   await requireAdmin();
   const id = text(formData, "id");
+  if (!id) fail("/admin/kendaraan", "invalid-vehicle");
+
+  const name = text(formData, "name");
   const dailyRate = numeric(formData, "dailyRate", 1);
   const status = text(formData, "status");
-  if (!id || !dailyRate || !["AVAILABLE", "RENTED", "MAINTENANCE", "INACTIVE"].includes(status)) fail("/admin/kendaraan", "invalid-vehicle");
-  await prisma.vehicle.update({ where: { id }, data: { dailyRate, status: status as "AVAILABLE" | "RENTED" | "MAINTENANCE" | "INACTIVE" } });
+
+  if (name) {
+    const categoryId = text(formData, "categoryId");
+    const year = numeric(formData, "year", 1900);
+    const seats = numeric(formData, "seats", 1);
+    const transmission = text(formData, "transmission");
+    const imageUrl = text(formData, "imageUrl");
+    const fuel = text(formData, "fuel") || "Bensin";
+    const baggage = text(formData, "baggage");
+    const description = text(formData, "description");
+    const slug = slugify(text(formData, "slug") || name);
+
+    if (
+      !name ||
+      !categoryId ||
+      !year ||
+      !seats ||
+      !dailyRate ||
+      !slug ||
+      !["Manual", "Matic"].includes(transmission) ||
+      !["AVAILABLE", "RENTED", "MAINTENANCE", "INACTIVE"].includes(status)
+    ) {
+      fail("/admin/kendaraan", "invalid-vehicle");
+    }
+
+    const conflict = await prisma.vehicle.findFirst({
+      where: {
+        slug,
+        id: { not: id },
+      },
+    });
+    if (conflict) fail("/admin/kendaraan", "duplicate-vehicle");
+
+    await prisma.vehicle.update({
+      where: { id },
+      data: {
+        name,
+        slug,
+        categoryId,
+        year,
+        seats,
+        transmission,
+        fuel,
+        baggage: baggage || null,
+        description: description || null,
+        dailyRate,
+        status: status as "AVAILABLE" | "RENTED" | "MAINTENANCE" | "INACTIVE",
+        imageUrl: imageUrl || null,
+      },
+    });
+  } else {
+    if (!dailyRate || !["AVAILABLE", "RENTED", "MAINTENANCE", "INACTIVE"].includes(status)) {
+      fail("/admin/kendaraan", "invalid-vehicle");
+    }
+    await prisma.vehicle.update({
+      where: { id },
+      data: { dailyRate, status: status as "AVAILABLE" | "RENTED" | "MAINTENANCE" | "INACTIVE" },
+    });
+  }
+
   revalidatePath("/admin");
   revalidatePath("/admin/kendaraan");
   revalidatePath("/kendaraan");
@@ -112,6 +173,73 @@ export async function deleteVehicle(formData: FormData) {
   revalidatePath("/admin/kendaraan");
   revalidatePath("/kendaraan");
 }
-export async function updateBookingStatus(formData: FormData) { await requireAdmin(); const id=text(formData,"id"),status=text(formData,"status"); if(!id||!["PENDING_PAYMENT","AWAITING_VERIFICATION","CONFIRMED","ACTIVE","COMPLETED","CANCELLED","REJECTED"].includes(status)) fail("/admin/pemesanan","invalid-booking"); await prisma.booking.update({where:{id},data:{status:status as never}}); ["/admin","/admin/pemesanan","/admin/laporan","/profile"].forEach((path) => revalidatePath(path)); }
+export async function updateBookingStatus(formData: FormData) {
+  await requireAdmin();
+  const id = text(formData, "id");
+  const status = text(formData, "status");
+  const note = text(formData, "note");
+  const cancelReason = text(formData, "cancelReason");
+
+  if (!id || !["PENDING_PAYMENT", "AWAITING_VERIFICATION", "CONFIRMED", "ACTIVE", "COMPLETED", "CANCELLED", "REJECTED"].includes(status)) {
+    fail("/admin/pemesanan", "invalid-booking");
+  }
+
+  const existingBooking = await prisma.booking.findUnique({
+    where: { id },
+    select: { vehicleId: true, status: true },
+  });
+  if (!existingBooking) fail("/admin/pemesanan", "invalid-booking");
+
+  const updateData: {
+    status: "PENDING_PAYMENT" | "AWAITING_VERIFICATION" | "CONFIRMED" | "ACTIVE" | "COMPLETED" | "CANCELLED" | "REJECTED";
+    note?: string | null;
+    cancelledAt?: Date;
+    rejectedAt?: Date;
+    cancelReason?: string | null;
+  } = {
+    status: status as "PENDING_PAYMENT" | "AWAITING_VERIFICATION" | "CONFIRMED" | "ACTIVE" | "COMPLETED" | "CANCELLED" | "REJECTED",
+  };
+
+  if (note) updateData.note = note;
+
+  if (status === "CANCELLED") {
+    updateData.cancelledAt = new Date();
+    if (cancelReason) updateData.cancelReason = cancelReason;
+  } else if (status === "REJECTED") {
+    updateData.rejectedAt = new Date();
+    if (cancelReason) updateData.cancelReason = cancelReason;
+  }
+
+  await prisma.booking.update({
+    where: { id },
+    data: updateData,
+  });
+
+  // Otomatis sinkronisasi status ketersediaan armada kendaraan
+  if (status === "ACTIVE") {
+    await prisma.vehicle.update({
+      where: { id: existingBooking.vehicleId },
+      data: { status: "RENTED" },
+    });
+  } else if (["COMPLETED", "CANCELLED", "REJECTED"].includes(status)) {
+    const otherActive = await prisma.booking.findFirst({
+      where: {
+        vehicleId: existingBooking.vehicleId,
+        id: { not: id },
+        status: { in: ["ACTIVE", "CONFIRMED"] },
+      },
+    });
+    if (!otherActive) {
+      await prisma.vehicle.update({
+        where: { id: existingBooking.vehicleId },
+        data: { status: "AVAILABLE" },
+      });
+    }
+  }
+
+  ["/admin", "/admin/pemesanan", "/admin/kendaraan", "/admin/laporan", "/profile"].forEach((path) =>
+    revalidatePath(path)
+  );
+}
 export async function updateDocumentStatus(formData: FormData) { const admin=await requireAdmin(),id=text(formData,"id"),status=text(formData,"status"); if(!id||!["VERIFIED","REJECTED"].includes(status)) fail("/admin/verifikasi","invalid-document"); await prisma.identityDoc.update({where:{id},data:{status:status as never,reviewedBy:admin.id,reviewedAt:new Date()}}); ["/admin","/admin/verifikasi","/admin/pelanggan","/profile"].forEach((path) => revalidatePath(path)); }
 export async function toggleCustomerActive(formData: FormData) { await requireAdmin(); const id=text(formData,"id"),active=text(formData,"active")==="true"; if(!id) fail("/admin/pelanggan","invalid-customer"); await prisma.user.update({where:{id},data:{isActive:active}}); revalidatePath("/admin/pelanggan"); }

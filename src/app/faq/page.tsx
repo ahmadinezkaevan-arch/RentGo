@@ -34,7 +34,7 @@ const faqs = [
   {
     id: "pemesanan",
     question: "Bagaimana cara memesan kendaraan di RentGo?",
-    answer: "Pilih kendaraan dan tanggal sewa, masuk ke akun Anda, lalu lengkapi data pemesanan. Setelah KTP dan SIM dinyatakan valid, bayar DP 50% agar admin dapat mengonfirmasi booking.",
+    answer: "Pilih kendaraan dan tanggal sewa, masuk ke akun Anda, lalu lengkapi data pemesanan. Setelah KTP dinyatakan valid, bayar DP 50% agar admin dapat mengonfirmasi booking.",
   },
   {
     id: "pembayaran",
@@ -44,7 +44,7 @@ const faqs = [
   {
     id: "dokumen",
     question: "Dokumen apa yang perlu saya siapkan?",
-    answer: "Anda perlu mengunggah KTP dan SIM yang masih berlaku. Admin memeriksanya secara manual, dan dokumen asli yang sama perlu dibawa saat serah terima kendaraan.",
+    answer: "Anda perlu mengunggah KTP yang masih berlaku. Admin memeriksanya secara manual, dan dokumen asli yang sama perlu dibawa saat serah terima kendaraan.",
   },
   {
     id: "kendaraan",
@@ -65,7 +65,7 @@ const faqs = [
   },
   {
     question: "Apa yang harus saya lakukan saat mengambil kendaraan?",
-    answer: "Pastikan pembayaran sudah lunas dan bawa KTP serta SIM asli yang sesuai dengan dokumen digital. Tim kami akan memeriksa dokumen dan kondisi kendaraan sebelum serah terima.",
+    answer: "Pastikan pembayaran sudah lunas dan bawa KTP asli yang sesuai dengan dokumen digital. Tim kami akan memeriksa dokumen dan kondisi kendaraan sebelum serah terima.",
   },
   {
     question: "Apakah keterlambatan pengembalian dikenai biaya?",

@@ -19,11 +19,11 @@ const english: Record<string, string> = {
   "Punya pertanyaan seputar syarat rental, jadwal, atau pembayaran? Tim RentGo siap membantu Anda 24/7.": "Have questions about rental requirements, schedules, or payments? The RentGo team is ready to help you 24/7.",
   "Butuh bantuan pemesanan?": "Need help with a booking?", "Pesan kendaraan": "Book a vehicle", "Lihat armada": "View fleet",  "Tahun 2022": "Year 2022", "Tahun 2023": "Year 2023", "7 Kursi": "7 seats", "4 Kursi": "4 seats", "2 Kursi": "2 seats", "Tersedia": "Available", "Disewa": "Rented",
   "Pemesanan online": "Online booking", "Pelanggan bisa melihat kendaraan tersedia, memilih tanggal sewa, lalu membuat booking tanpa datang ke lokasi.": "Customers can view available vehicles, choose rental dates, and book without visiting the rental office.",
-  "Verifikasi KTP dan SIM": "ID and driving license verification", "Dokumen pelanggan diperiksa admin sebelum pesanan dikonfirmasi agar serah terima lebih aman.": "Customer documents are reviewed before confirmation to keep vehicle handover secure.",
+  "Verifikasi KTP": "ID verification", "Dokumen pelanggan diperiksa admin sebelum pesanan dikonfirmasi agar serah terima lebih aman.": "Customer documents are reviewed before confirmation to keep vehicle handover secure.",
   "Pembayaran DP 50%": "50% down payment", "Pesanan aktif setelah DP dibayar, lalu sisa pembayaran dilunasi sebelum kendaraan diambil.": "The booking becomes active after the deposit is paid, with the balance due before pickup.",
   "Laporan admin": "Admin reports", "Pemilik rental dapat mengelola armada, pelanggan, transaksi, status unit, dan laporan penyewaan.": "Rental owners can manage fleets, customers, transactions, vehicle status, and rental reports.",
   "Cari kendaraan": "Find a vehicle", "Pilih lokasi, kategori mobil atau motor, serta tanggal ambil dan kembali.": "Choose a location, car or motorcycle category, and pickup and return dates.",
-  "Booking dan unggah dokumen": "Book and upload documents", "Lengkapi profil, KTP, dan SIM agar admin dapat memvalidasi data penyewa.": "Complete your profile, ID, and driving license so the rental team can verify your details.",
+  "Booking dan unggah dokumen": "Book and upload documents", "Lengkapi profil dan KTP agar admin dapat memvalidasi data penyewa.": "Complete your profile and ID so the rental team can verify your details.",
   "Bayar DP 50%": "Pay a 50% deposit", "Sistem menghitung biaya sewa, diskon durasi, dan nilai DP secara otomatis.": "The system automatically calculates rental costs, duration discounts, and the deposit.",
   "Ambil kendaraan": "Pick up the vehicle", "Lunasi sisa pembayaran maksimal 24 jam sebelum serah terima kendaraan.": "Pay the remaining balance no later than 24 hours before vehicle handover.",
   "1-3 hari": "1-3 days", "4-7 hari": "4-7 days", "8-10 hari": "8-10 days", "11-14 hari": "11-14 days", "> 14 hari": "> 14 days", "Tanpa diskon": "No discount", "Diskon 5%": "5% discount", "Diskon 10%": "10% discount", "Diskon 15%": "15% discount", "Diskon 20%": "20% discount",
@@ -76,7 +76,7 @@ const services = [
     icon: "calendar",
   },
   {
-    title: "Verifikasi KTP dan SIM",
+    title: "Verifikasi KTP",
     desc: "Dokumen pelanggan diperiksa admin sebelum pesanan dikonfirmasi agar serah terima lebih aman.",
     icon: "shield",
   },
@@ -99,7 +99,7 @@ const steps = [
   },
   {
     title: "Booking dan unggah dokumen",
-    desc: "Lengkapi profil, KTP, dan SIM agar admin dapat memvalidasi data penyewa.",
+    desc: "Lengkapi profil dan KTP agar admin dapat memvalidasi data penyewa.",
   },
   {
     title: "Bayar DP 50%",
