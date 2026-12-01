@@ -6,7 +6,8 @@ import { prisma } from "@/lib/db";
 const errors: Record<string, string> = {
   "invalid-vehicle": "Data kendaraan belum lengkap atau tidak valid.",
   "duplicate-vehicle": "Slug kendaraan sudah digunakan.",
-  "vehicle-in-use": "Kendaraan memiliki booking aktif dan tidak dapat dihapus.",
+  "vehicle-in-use": "Kendaraan memiliki pemesanan aktif atau selesai dan tidak dapat dihapus.",
+  "invalid-image": "Format atau ukuran gambar tidak valid (JPG, PNG, WEBP maksimal 5 MB).",
 };
 
 export default async function AdminVehiclesPage({
@@ -18,7 +19,18 @@ export default async function AdminVehiclesPage({
     searchParams,
     prisma.category.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } }),
     prisma.vehicle.findMany({
-      include: { category: true, _count: { select: { bookings: true } } },
+      include: {
+        category: true,
+        _count: {
+          select: {
+            bookings: {
+              where: {
+                status: { notIn: ["CANCELLED", "REJECTED"] },
+              },
+            },
+          },
+        },
+      },
       orderBy: { createdAt: "desc" },
     }),
   ]);

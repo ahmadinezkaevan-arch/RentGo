@@ -6,12 +6,13 @@ import { redirect } from "next/navigation";
 
 const links = [
   ["Dashboard", "/admin"],
+  ["Laporan", "/admin/laporan"],
+  ["Pemesanan", "/admin/pemesanan"],
+  ["Ulasan", "/admin/ulasan"],
+  ["Verifikasi dokumen", "/admin/verifikasi"],
   ["Pelanggan", "/admin/pelanggan"],
   ["Kendaraan", "/admin/kendaraan"],
   ["Kategori", "/admin/kategori"],
-  ["Pemesanan", "/admin/pemesanan"],
-  ["Verifikasi dokumen", "/admin/verifikasi"],
-  ["Laporan", "/admin/laporan"],
 ];
 
 export async function AdminShell({ active, children }: { active: string; children: React.ReactNode }) {

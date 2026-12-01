@@ -5,6 +5,7 @@ import { BookingStatus, PaymentMethod, PaymentStatus, PaymentType, VehicleStatus
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { calculateDiscountPct } from "@/lib/discounts";
 
 const activeBookingStatuses: BookingStatus[] = [
   BookingStatus.PENDING_PAYMENT,
@@ -67,17 +68,37 @@ export async function createBooking(formData: FormData) {
       });
       if (conflict) throw new Error("date-unavailable");
 
-      const totalAmount = vehicle.dailyRate * days;
+      const discountPct = calculateDiscountPct(days);
+      const subtotal = vehicle.dailyRate * days;
+      const discountAmount = Math.round((subtotal * discountPct) / 100);
+      const totalAmount = subtotal - discountAmount;
       const dpAmount = Math.ceil(totalAmount / 2);
+      const remainder = totalAmount - dpAmount;
       const phoneOwner = await tx.user.findFirst({ where: { phone, id: { not: user.id } }, select: { id: true } });
       if (phoneOwner) throw new Error("phone-in-use");
       await tx.user.update({ where: { id: user.id }, data: { name, phone } });
       return tx.booking.create({
         data: {
-          code: bookingCode(), userId: user.id, vehicleId: vehicle.id, startDate, endDate, days,
-          dailyRate: vehicle.dailyRate, totalAmount, dpAmount, remainder: totalAmount - dpAmount,
+          code: bookingCode(),
+          userId: user.id,
+          vehicleId: vehicle.id,
+          startDate,
+          endDate,
+          days,
+          dailyRate: vehicle.dailyRate,
+          discountPct,
+          totalAmount,
+          dpAmount,
+          remainder,
           status: BookingStatus.PENDING_PAYMENT,
-          payments: { create: { type: PaymentType.DP, amount: dpAmount, method: PaymentMethod.ONLINE_GATEWAY, status: PaymentStatus.UNPAID } },
+          payments: {
+            create: {
+              type: PaymentType.DP,
+              amount: dpAmount,
+              method: PaymentMethod.ONLINE_GATEWAY,
+              status: PaymentStatus.UNPAID,
+            },
+          },
         },
         select: { code: true },
       });

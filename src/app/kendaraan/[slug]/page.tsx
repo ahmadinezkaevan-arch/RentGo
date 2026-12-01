@@ -4,8 +4,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getLocale, pick } from "@/lib/i18n";
+import { ReviewForm } from "./review-form";
 
 type VehicleDetailPageProps = { params: Promise<{ slug: string }> };
 
@@ -55,9 +57,25 @@ export async function generateMetadata({ params }: VehicleDetailPageProps): Prom
 }
 
 export default async function VehicleDetailPage({ params }: VehicleDetailPageProps) {
-  const [{ slug }, locale] = await Promise.all([params, getLocale()]);
+  const [{ slug }, locale, user] = await Promise.all([params, getLocale(), getCurrentUser()]);
   const vehicle = await getVehicle(slug);
   if (!vehicle || vehicle.status === "INACTIVE") notFound();
+
+  const reviews = await prisma.review.findMany({
+    where: { vehicleId: vehicle.id, isPublished: true },
+    include: { user: { select: { name: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+
+  const totalReviews = reviews.length;
+  const avgRating = totalReviews
+    ? (reviews.reduce((acc, r) => acc + r.rating, 0) / totalReviews).toFixed(1)
+    : "5.0";
+  const starCounts = [5, 4, 3, 2, 1].map((s) => ({
+    star: s,
+    count: reviews.filter((r) => r.rating === s).length,
+    pct: totalReviews ? Math.round((reviews.filter((r) => r.rating === s).length / totalReviews) * 100) : 0,
+  }));
 
   const t = (id: string, en: string) => pick(locale, { id, en });
   const image = vehicle.imageUrl ?? "/rentgo-hero.png";
@@ -97,7 +115,22 @@ export default async function VehicleDetailPage({ params }: VehicleDetailPagePro
             </div>
 
             <div className="mt-8 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
-              <div><h1 className="text-4xl font-bold leading-tight text-[#101B2D] sm:text-5xl">{vehicle.name}</h1><p className="mt-3 text-lg font-medium text-[#667085]">{vehicle.category.name} · {vehicle.fuel}</p></div>
+              <div>
+                <h1 className="text-4xl font-bold leading-tight text-[#101B2D] sm:text-5xl">{vehicle.name}</h1>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <p className="text-lg font-medium text-[#667085]">{vehicle.category.name} · {vehicle.fuel}</p>
+                  <span className="text-[#D5DDEA]">|</span>
+                  <div className="flex items-center gap-1.5">
+                    <svg className="h-5 w-5 fill-[#F59E0B] text-[#F59E0B]" viewBox="0 0 20 20">
+                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                    </svg>
+                    <span className="text-base font-bold text-[#132033]">{avgRating}</span>
+                    <a href="#ulasan" className="text-sm font-medium text-[#0E3FA8] hover:underline">
+                      ({totalReviews} {t("ulasan", "reviews")})
+                    </a>
+                  </div>
+                </div>
+              </div>
               <span className={`inline-flex w-max items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold ${available ? "bg-[#E3F2FF] text-[#087E9F]" : "bg-[#FDE5E7] text-[#C74A58]"}`}><Icon name="check" className="h-4 w-4" />{statusLabel(vehicle.status, locale)}</span>
             </div>
 
@@ -105,6 +138,102 @@ export default async function VehicleDetailPage({ params }: VehicleDetailPagePro
 
             <div className="mt-8 border-t border-[#DDE5F0] pt-8"><h2 className="text-2xl font-semibold text-[#132033]">{t("Deskripsi Kendaraan", "Vehicle Description")}</h2><p className="mt-5 max-w-3xl text-lg leading-8 text-[#5D6677]">{vehicle.description ?? t("Kendaraan siap digunakan untuk perjalanan Anda. Hubungi RentGo jika memerlukan informasi tambahan.", "This vehicle is ready for your trip. Contact RentGo for additional information.")}</p><h3 className="mt-8 text-base font-semibold text-[#132033]">{t("Fitur termasuk", "Included features")}</h3><div className="mt-4 grid gap-4 text-base font-medium text-[#5D6677] sm:grid-cols-2">{features.map((feature, index) => <div key={feature} className="flex items-center gap-3"><Icon name={index % 2 ? "shield" : "check"} className="h-6 w-6 shrink-0 text-[#07889B]" /><span>{feature}</span></div>)}</div></div>
             <div className="mt-8 rounded-xl border border-[#D5DDEA] bg-white p-6 shadow-sm"><h2 className="text-xl font-semibold text-[#132033]">{t("Syarat Penyewaan", "Rental Requirements")}</h2><div className="mt-5 grid gap-4 text-base text-[#5D6677] sm:grid-cols-3">{[t("KTP aktif", "Valid ID"), t("DP minimal 50%", "Minimum 50% deposit"), t("Konfirmasi maksimal 1 jam", "Confirmation within 1 hour")].map((requirement) => <div key={requirement} className="flex items-start gap-3"><span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#E3F2FF] text-[#0E3FA8]"><Icon name="check" className="h-4 w-4" /></span><span>{requirement}</span></div>)}</div></div>
+
+            {/* Ulasan & Penilaian Pelanggan */}
+            <section id="ulasan" className="mt-8 rounded-xl border border-[#D5DDEA] bg-white p-6 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EDF0F3] pb-5">
+                <div>
+                  <h2 className="text-xl font-bold text-[#132033]">{t("Ulasan & Penilaian Pelanggan", "Customer Reviews & Ratings")}</h2>
+                  <p className="mt-1 text-xs text-[#667085]">
+                    {t("Pengalaman nyata dari penyewa yang telah menggunakan unit ini.", "Real experiences from customers who rented this vehicle.")}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 rounded-lg border border-[#FDE68A] bg-[#FFF9EB] px-3.5 py-1.5">
+                  <svg className="h-5 w-5 fill-[#F59E0B] text-[#F59E0B]" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  </svg>
+                  <span className="text-base font-bold text-[#92400E]">{avgRating}</span>
+                  <span className="text-xs text-[#B45309]">/ 5.0 ({totalReviews})</span>
+                </div>
+              </div>
+
+              {/* Rating Breakdown & Form */}
+              <div className="mt-6 grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
+                <div className="rounded-xl border border-[#E5EBF4] bg-[#F8FAFD] p-4">
+                  <p className="text-xs font-semibold text-[#526177]">Distribusi Bintang</p>
+                  <div className="mt-3 space-y-2">
+                    {starCounts.map(({ star, count, pct }) => (
+                      <div key={star} className="flex items-center gap-2 text-xs">
+                        <span className="w-5 font-semibold text-[#526177]">{star}★</span>
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#E2E8F0]">
+                          <div className="h-full rounded-full bg-[#F59E0B]" style={{ width: `${pct}%` }} />
+                        </div>
+                        <span className="w-6 text-right text-[#8C9BAE]">{count}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <ReviewForm vehicleId={vehicle.id} vehicleSlug={vehicle.slug} isLoggedIn={!!user} />
+                </div>
+              </div>
+
+              {/* Review Cards List */}
+              <div className="mt-8 space-y-4">
+                <h3 className="text-sm font-bold text-[#132033]">Daftar Ulasan ({reviews.length})</h3>
+                {reviews.length ? (
+                  <div className="divide-y divide-[#EDF0F3]">
+                    {reviews.map((review) => (
+                      <article key={review.id} className="py-5 first:pt-2">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex items-center gap-3">
+                            <div className="grid h-10 w-10 place-items-center rounded-full bg-[#0E3FA8] text-xs font-bold text-white">
+                              {review.user.name.slice(0, 2).toUpperCase()}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <p className="text-sm font-bold text-[#132033]">{review.user.name}</p>
+                                <span className="inline-flex items-center gap-1 rounded-full bg-[#DDF8E7] px-2 py-0.5 text-[10px] font-semibold text-[#147C4C]">
+                                  <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                  </svg>
+                                  {t("Penyewa Terverifikasi", "Verified Renter")}
+                                </span>
+                              </div>
+                              <p className="text-xs text-[#8C9BAE]">
+                                {new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", { day: "numeric", month: "short", year: "numeric" }).format(review.createdAt)}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-0.5 text-[#F59E0B]">
+                            {Array.from({ length: 5 }, (_, i) => (
+                              <svg
+                                key={i}
+                                className={`h-4 w-4 ${i < review.rating ? "fill-current" : "fill-transparent stroke-current text-[#CBD5E1]"}`}
+                                viewBox="0 0 20 20"
+                              >
+                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                              </svg>
+                            ))}
+                          </div>
+                        </div>
+
+                        <p className="mt-3 text-sm leading-6 text-[#526177]">{review.comment}</p>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-[#D5DDEA] p-8 text-center">
+                    <p className="text-sm font-semibold text-[#132033]">{t("Belum ada ulasan", "No reviews yet")}</p>
+                    <p className="mt-1 text-xs text-[#667085]">
+                      {t("Jadilah yang pertama membagikan pengalaman menyewa kendaraan ini.", "Be the first to share your rental experience with this vehicle.")}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </section>
           </div>
 
           <aside className="lg:sticky lg:top-28 lg:self-start"><section className="rounded-xl border border-[#D5DDEA] bg-white p-6 shadow-sm"><p className="text-3xl font-semibold text-[#101B2D]">{formatRupiah(vehicle.dailyRate)}<span className="text-base font-semibold text-[#667085]"> / {t("hari", "day")}</span></p><div className="mt-5 border-y border-[#E5EAF2] py-4"><p className="text-xs font-semibold text-[#526177]">{t("Ketentuan sewa", "Rental notes")}</p><ul className="mt-3 space-y-2 text-sm text-[#5D6677]"><li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-[#0E3FA8]" />{t("DP 50% untuk konfirmasi", "50% deposit to confirm")}</li><li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-[#0E3FA8]" />{t("KTP aktif diperlukan", "Valid ID required")}</li><li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-[#0E3FA8]" />{t("Pelunasan maksimal 24 jam sebelum pengambilan", "Pay the balance no later than 24 hours before pickup")}</li></ul></div><Link href={`/checkout/${vehicle.slug}`} className={`mt-7 flex w-full items-center justify-center gap-2 rounded-lg px-5 py-4 text-base font-semibold text-white ${available ? "bg-[#0E3FA8] hover:bg-[#0B348D]" : "pointer-events-none bg-[#AEB8C8]"}`} aria-disabled={!available}>{t("Booking Sekarang", "Book Now")}<Icon name="chevronRight" className="h-5 w-5" /></Link><p className="mt-5 text-center text-sm font-medium text-[#667085]">{available ? t("Belum ada biaya yang dibebankan.", "No charges have been applied yet.") : t("Kendaraan sedang tidak dapat dipesan.", "This vehicle is currently unavailable.")}</p></section></aside>

@@ -38,6 +38,7 @@ model User {
   isActive      Boolean   @default(true) @map("is_active")
   identityDocs  IdentityDoc[]
   bookings      Booking[]
+  reviews       Review[]
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
 
@@ -98,6 +99,7 @@ model Vehicle {
   updatedAt    DateTime @updatedAt @map("updated_at")
 
   bookings Booking[]
+  reviews  Review[]
 
   @@index([categoryId])
   @@index([status])
@@ -155,6 +157,7 @@ model Booking {
   rejectedAt   DateTime?  @map("rejected_at")
 
   payments     Payment[]
+  review       Review?
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
@@ -189,6 +192,26 @@ model Payment {
   @@map("payments")
 }
 
-// ─── Ulasan (PRD: fitur ulasan — nilai reputasi dari review) ───────
-// Catatan: PRD tidak eksplisit menyebut review, jadi ini sengaja TIDAK dibuat
-// agar database = spesifikasi. Tambah nanti kalau dibutuhkan.
+// ─── Ulasan Pelanggan ───────────────────────────────────────────────
+
+model Review {
+  id          String   @id @default(uuid())
+  vehicleId   String   @map("vehicle_id")
+  vehicle     Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  userId      String   @map("user_id")
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookingId   String?  @unique @map("booking_id")
+  booking     Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  rating      Int      @default(5)
+  comment     String
+  isFeatured  Boolean  @default(false) @map("is_featured")
+  isPublished Boolean  @default(true) @map("is_published")
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([vehicleId])
+  @@index([userId])
+  @@map("reviews")
+}

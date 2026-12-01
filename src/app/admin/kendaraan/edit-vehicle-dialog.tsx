@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { updateVehicle } from "@/app/admin/actions";
+import { VehicleImageInput } from "./vehicle-image-input";
 
 export type CategoryOption = { id: string; name: string };
 
@@ -50,8 +51,7 @@ export function EditVehicleDialog({
           const digest = String((err as { digest?: string }).digest || "");
           if (digest.includes("NEXT_REDIRECT")) {
             onClose();
-            router.refresh();
-            return;
+            throw err;
           }
         }
         setErrorMessage("Gagal memperbarui kendaraan. Periksa kembali kelengkapan formulir.");
@@ -232,15 +232,7 @@ export function EditVehicleDialog({
             />
           </label>
 
-          <label className="text-sm font-semibold text-[#34445B] sm:col-span-2">
-            Path / URL Gambar
-            <input
-              name="imageUrl"
-              defaultValue={vehicle.imageUrl || ""}
-              placeholder="/referensi/nama-gambar.jpg"
-              className="mt-2 h-10 w-full rounded-lg border border-[#DDE5EB] px-3 text-sm font-normal outline-none focus:border-[#245FD4]"
-            />
-          </label>
+          <VehicleImageInput defaultUrl={vehicle.imageUrl} />
 
           <label className="text-sm font-semibold text-[#34445B] sm:col-span-2">
             Deskripsi (opsional)

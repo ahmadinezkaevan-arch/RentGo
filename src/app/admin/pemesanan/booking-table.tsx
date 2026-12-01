@@ -51,9 +51,7 @@ export function BookingTable({ initialBookings }: { initialBookings: BookingItem
   const stats = useMemo(() => {
     return {
       total: initialBookings.length,
-      pending: initialBookings.filter(
-        (b) => b.status === "AWAITING_VERIFICATION" || b.status === "PENDING_PAYMENT"
-      ).length,
+      pending: initialBookings.filter((b) => b.status === "PENDING_PAYMENT").length,
       active: initialBookings.filter((b) => b.status === "ACTIVE" || b.status === "CONFIRMED").length,
       completed: initialBookings.filter((b) => b.status === "COMPLETED").length,
     };
@@ -237,8 +235,7 @@ export function BookingTable({ initialBookings }: { initialBookings: BookingItem
             >
               <option value="">Semua Status</option>
               <option value="PENDING_PAYMENT">Menunggu Pembayaran</option>
-              <option value="AWAITING_VERIFICATION">Menunggu Verifikasi</option>
-              <option value="CONFIRMED">Dikonfirmasi</option>
+              <option value="CONFIRMED">Dikonfirmasi (DP Terverifikasi)</option>
               <option value="ACTIVE">Sedang Berjalan</option>
               <option value="COMPLETED">Selesai</option>
               <option value="CANCELLED">Dibatalkan</option>

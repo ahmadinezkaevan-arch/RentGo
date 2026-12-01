@@ -2,9 +2,23 @@ import Image from "next/image";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { prisma } from "@/lib/db";
 import { getLocale, type Locale } from "@/lib/i18n";
 
+export const dynamic = "force-dynamic";
+
+const rupiah = new Intl.NumberFormat("id-ID", {
+  style: "currency",
+  currency: "IDR",
+  maximumFractionDigits: 0,
+});
+
 const english: Record<string, string> = {
+  "Ulasan Pelanggan": "Customer Reviews",
+  "Pengalaman nyata pelanggan RentGo": "Real experiences from RentGo customers",
+  "Ribuan perjalanan nyaman dan aman telah dimulai bersama armada terawat RentGo.": "Thousands of comfortable and safe journeys started with RentGo's well-maintained fleet.",
+  "Lihat semua armada": "View all fleet",
+  "Penyewa Terverifikasi": "Verified Renter",
   "Sewa kendaraan lebih cepat dan siap jalan.": "Rent a vehicle faster and hit the road.",
   "RentGo membantu anda menyewa mobil atau motor tanpa perlu datang ke lokasi terlebih dahulu.": "RentGo lets you rent a car or motorcycle without visiting the rental office first.",
   "Mulai pesan": "Start booking", "Lihat cara sewa": "How it works", "Produk dan Layanan": "Products and Services",
@@ -17,7 +31,7 @@ const english: Record<string, string> = {
   "Diskon durasi sewa": "Rental duration discounts", "Refund pembatalan": "Cancellation refunds", "Bantuan": "Help",
   "Siap membantu pelanggan dan admin rental.": "Support for customers and rental teams.",
   "Punya pertanyaan seputar syarat rental, jadwal, atau pembayaran? Tim RentGo siap membantu Anda 24/7.": "Have questions about rental requirements, schedules, or payments? The RentGo team is ready to help you 24/7.",
-  "Butuh bantuan pemesanan?": "Need help with a booking?", "Pesan kendaraan": "Book a vehicle", "Lihat armada": "View fleet",  "Tahun 2022": "Year 2022", "Tahun 2023": "Year 2023", "7 Kursi": "7 seats", "4 Kursi": "4 seats", "2 Kursi": "2 seats", "Tersedia": "Available", "Disewa": "Rented",
+  "Butuh bantuan pemesanan?": "Need help with a booking?", "Pesan kendaraan": "Book a vehicle", "Lihat armada": "View fleet", "Tahun": "Year", "Kursi": "Seats", "Tersedia": "Available", "Disewa": "Rented", "Dalam Perawatan": "Under Maintenance",
   "Pemesanan online": "Online booking", "Pelanggan bisa melihat kendaraan tersedia, memilih tanggal sewa, lalu membuat booking tanpa datang ke lokasi.": "Customers can view available vehicles, choose rental dates, and book without visiting the rental office.",
   "Verifikasi KTP": "ID verification", "Dokumen pelanggan diperiksa admin sebelum pesanan dikonfirmasi agar serah terima lebih aman.": "Customer documents are reviewed before confirmation to keep vehicle handover secure.",
   "Pembayaran DP 50%": "50% down payment", "Pesanan aktif setelah DP dibayar, lalu sisa pembayaran dilunasi sebelum kendaraan diambil.": "The booking becomes active after the deposit is paid, with the balance due before pickup.",
@@ -33,41 +47,6 @@ const english: Record<string, string> = {
 function tr(locale: Locale, value: string) {
   return locale === "en" ? english[value] ?? value : value;
 }
-const fleet = [
-  {
-    name: "Toyota Avanza",
-    year: "Tahun 2022",
-    price: "Rp 450k",
-    seats: "7 Kursi",
-    transmission: "Matic",
-    status: "Tersedia",
-    statusTone: "available",
-    image: "/referensi/toyota_avanza.webp",
-    imagePosition: "center",
-  },
-  {
-    name: "Honda Brio",
-    year: "Tahun 2022",
-    price: "Rp 350k",
-    seats: "4 Kursi",
-    transmission: "Matic",
-    status: "Tersedia",
-    statusTone: "available",
-    image: "/referensi/honda_brio.webp",
-    imagePosition: "center",
-  },
-  {
-    name: "Honda Vario 160",
-    year: "Tahun 2023",
-    price: "Rp 120k",
-    seats: "2 Kursi",
-    transmission: "Matic",
-    status: "Disewa",
-    statusTone: "rented",
-    image: "/referensi/honda_vario160.webp",
-    imagePosition: "center",
-  },
-];
 
 const services = [
   {
@@ -268,7 +247,24 @@ function Services({ locale }: { locale: Locale }) {
   );
 }
 
-function Fleet({ locale }: { locale: Locale }) {
+async function Fleet({ locale }: { locale: Locale }) {
+  const vehicles = await prisma.vehicle.findMany({
+    where: { status: { not: "INACTIVE" } },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      year: true,
+      seats: true,
+      transmission: true,
+      dailyRate: true,
+      status: true,
+      imageUrl: true,
+    },
+    orderBy: [{ bookings: { _count: "desc" } }, { createdAt: "asc" }],
+    take: 3,
+  });
+
   return (
     <section id="armada" className="bg-[#F7FAFD] py-20">
       <div className="mx-auto max-w-[1232px] px-4 sm:px-6 lg:px-8">
@@ -285,68 +281,84 @@ function Fleet({ locale }: { locale: Locale }) {
           </Link>
         </div>
         <div className="mt-10 grid gap-6 md:grid-cols-3">
-          {fleet.map((vehicle) => (
-            <article
-              key={vehicle.name}
-              className="overflow-hidden rounded-xl border border-[#D8E5F6] bg-white shadow-sm"
-            >
-              <div className="relative h-44 bg-[#EAF1FA]">
-                <Image
-                  src={vehicle.image}
-                  alt={`${vehicle.name} tersedia di RentGo`}
-                  fill
-                  sizes="(min-width: 768px) 33vw, 100vw"
-                  className="object-cover"
-                  style={{ objectPosition: vehicle.imagePosition }}
-                />
-                <span
-                  className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold shadow-sm ${
-                    vehicle.statusTone === "available"
-                      ? "bg-[#DDF8E7] text-[#147C4C]"
-                      : "bg-[#FDE5E7] text-[#C74A58]"
-                  }`}
-                >
-                  <Icon
-                    name={vehicle.statusTone === "available" ? "check" : "phone"}
-                    className="h-3.5 w-3.5"
+          {vehicles.map((vehicle) => {
+            const available = vehicle.status === "AVAILABLE";
+            const statusText =
+              vehicle.status === "AVAILABLE"
+                ? tr(locale, "Tersedia")
+                : vehicle.status === "RENTED"
+                ? tr(locale, "Disewa")
+                : tr(locale, "Dalam Perawatan");
+
+            return (
+              <article
+                key={vehicle.id}
+                className="overflow-hidden rounded-xl border border-[#D8E5F6] bg-white shadow-sm"
+              >
+                <div className="relative h-44 bg-[#EAF1FA]">
+                  <Image
+                    src={vehicle.imageUrl ?? "/rentgo-hero.png"}
+                    alt={`${vehicle.name} tersedia di RentGo`}
+                    fill
+                    sizes="(min-width: 768px) 33vw, 100vw"
+                    className={`object-cover ${available ? "" : "grayscale"}`}
+                    style={{ objectPosition: "center" }}
                   />
-                  {tr(locale, vehicle.status)}
-                </span>
-              </div>
-
-              <div className="p-5">
-                <h3 className="text-2xl font-semibold leading-tight text-[#132033]">{vehicle.name}</h3>
-                <p className="mt-1 text-base font-medium text-[#66758D]">{tr(locale, vehicle.year)}</p>
-
-                <div className="mt-5 grid grid-cols-2 gap-4 text-base font-medium text-[#526176]">
-                  <span className="inline-flex items-center gap-2">
-                    <Icon name="users" className="h-5 w-5 text-[#526176]" />
-                    {tr(locale, vehicle.seats)}
-                  </span>
-                  <span className="inline-flex items-center gap-2">
-                    <Icon name="gear" className="h-5 w-5 text-[#526176]" />
-                    {tr(locale, vehicle.transmission)}
+                  <span
+                    className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold shadow-sm ${
+                      available ? "bg-[#DDF8E7] text-[#147C4C]" : "bg-[#FDE5E7] text-[#C74A58]"
+                    }`}
+                  >
+                    <Icon name={available ? "check" : "phone"} className="h-3.5 w-3.5" />
+                    {statusText}
                   </span>
                 </div>
 
-                <div className="mt-6 border-t border-[#DDE5F0] pt-5">
-                  <div className="flex items-center justify-between gap-4">
-                    <p className="text-2xl font-semibold text-[#1346A0]">
-                      {vehicle.price}
-                      <span className="text-sm font-semibold text-[#66758D]"> {tr(locale, "/hari")}</span>
-                    </p>
-                    <button
-                      type="button"
-                      disabled={vehicle.statusTone !== "available"}
-                      className="rounded-lg bg-[#1346A0] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0D367D] disabled:bg-[#E9EEF7] disabled:text-[#9AA7BA]"
-                    >
-                      {tr(locale, "Pilih")}
-                    </button>
+                <div className="p-5">
+                  <h3 className="text-2xl font-semibold leading-tight text-[#132033]">{vehicle.name}</h3>
+                  <p className="mt-1 text-base font-medium text-[#66758D]">
+                    {tr(locale, "Tahun")} {vehicle.year}
+                  </p>
+
+                  <div className="mt-5 grid grid-cols-2 gap-4 text-base font-medium text-[#526176]">
+                    <span className="inline-flex items-center gap-2">
+                      <Icon name="users" className="h-5 w-5 text-[#526176]" />
+                      {vehicle.seats} {tr(locale, "Kursi")}
+                    </span>
+                    <span className="inline-flex items-center gap-2">
+                      <Icon name="gear" className="h-5 w-5 text-[#526176]" />
+                      {vehicle.transmission}
+                    </span>
+                  </div>
+
+                  <div className="mt-6 border-t border-[#DDE5F0] pt-5">
+                    <div className="flex items-center justify-between gap-4">
+                      <p className="text-2xl font-semibold text-[#1346A0]">
+                        {rupiah.format(vehicle.dailyRate)}
+                        <span className="text-sm font-semibold text-[#66758D]"> {tr(locale, "/hari")}</span>
+                      </p>
+                      {available ? (
+                        <Link
+                          href={`/kendaraan/${vehicle.slug}`}
+                          className="rounded-lg bg-[#1346A0] px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#0D367D]"
+                        >
+                          {tr(locale, "Pilih")}
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled
+                          className="rounded-lg bg-[#E9EEF7] px-5 py-2 text-sm font-semibold text-[#9AA7BA]"
+                        >
+                          {tr(locale, "Pilih")}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -419,6 +431,91 @@ function Rules({ locale }: { locale: Locale }) {
   );
 }
 
+async function Testimonials({ locale }: { locale: Locale }) {
+  const reviews = await prisma.review.findMany({
+    where: { isPublished: true, isFeatured: true },
+    include: {
+      user: { select: { name: true } },
+      vehicle: { select: { name: true, slug: true, category: { select: { name: true } } } },
+    },
+    take: 4,
+    orderBy: { createdAt: "desc" },
+  });
+
+  if (!reviews.length) return null;
+
+  return (
+    <section id="testimoni" className="bg-[#F8FAFD] py-20">
+      <div className="mx-auto max-w-[1232px] px-4 sm:px-6 lg:px-8">
+        <div>
+          <p className="text-sm font-semibold text-[#0E3FA8]">{tr(locale, "Ulasan Pelanggan")}</p>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#132033] sm:text-4xl">
+            {tr(locale, "Pengalaman nyata pelanggan RentGo")}
+          </h2>
+          <p className="mt-3 max-w-2xl text-base text-[#526176]">
+            {tr(locale, "Ribuan perjalanan nyaman dan aman telah dimulai bersama armada terawat RentGo.")}
+          </p>
+        </div>
+
+        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {reviews.map((review) => (
+            <div
+              key={review.id}
+              className="flex flex-col justify-between rounded-2xl border border-[#D5DDEA] bg-white p-6 shadow-xs transition-all hover:-translate-y-1 hover:shadow-md"
+            >
+              <div>
+                {/* 5 Stars */}
+                <div className="flex items-center gap-1 text-[#F59E0B]">
+                  {Array.from({ length: 5 }, (_, i) => (
+                    <svg
+                      key={i}
+                      className={`h-4 w-4 ${i < review.rating ? "fill-current" : "fill-transparent stroke-current text-[#CBD5E1]"}`}
+                      viewBox="0 0 20 20"
+                    >
+                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                    </svg>
+                  ))}
+                  <span className="ml-1 text-xs font-bold text-[#17263B]">{review.rating}.0</span>
+                </div>
+
+                {/* Comment */}
+                <p className="mt-4 text-sm italic leading-6 text-[#4B5565] line-clamp-4">
+                  &ldquo;{review.comment}&rdquo;
+                </p>
+              </div>
+
+              {/* Author & Vehicle */}
+              <div className="mt-6 border-t border-[#EDF0F3] pt-4">
+                <div className="flex items-center gap-3">
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#0E3FA8] text-xs font-bold text-white">
+                    {review.user.name.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-[#132033]">{review.user.name}</p>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#147C4C]">
+                      <svg className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
+                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                      </svg>
+                      {tr(locale, "Penyewa Terverifikasi")}
+                    </span>
+                  </div>
+                </div>
+
+                <Link
+                  href={`/kendaraan/${review.vehicle.slug}`}
+                  className="mt-3 block rounded-lg bg-[#F2F5F9] px-2.5 py-1.5 text-xs text-[#526177] transition-colors hover:bg-[#EAF1FF] hover:text-[#0E3FA8]"
+                >
+                  <span className="font-semibold">{review.vehicle.name}</span> · {review.vehicle.category.name}
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Help({ locale }: { locale: Locale }) {
   return (
     <section id="bantuan" className="bg-white py-20">
@@ -465,6 +562,7 @@ export default async function Home() {
       <Services locale={locale} />
       <Fleet locale={locale} />
       <Steps locale={locale} />
+      <Testimonials locale={locale} />
       <Rules locale={locale} />
       <Help locale={locale} />
       <SiteFooter />

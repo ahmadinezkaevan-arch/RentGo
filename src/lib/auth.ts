@@ -98,8 +98,13 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   const session = decodeSession(token);
   if (!session) return null;
 
-  return prisma.user.findFirst({
-    where: { id: session.userId, isActive: true },
-    select: { id: true, name: true, email: true, phone: true, role: true },
-  });
+  try {
+    return await prisma.user.findFirst({
+      where: { id: session.userId, isActive: true },
+      select: { id: true, name: true, email: true, phone: true, role: true },
+    });
+  } catch (error) {
+    console.error("[getCurrentUser] Gagal membaca session user dari database:", error);
+    return null;
+  }
 }

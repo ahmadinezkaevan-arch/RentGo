@@ -1,9 +1,36 @@
 "use server";
 
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+
+const allowedImageMimeToExt: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+const MAX_VEHICLE_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+async function saveUploadedVehicleImage(file: File, slug: string): Promise<string> {
+  const ext = allowedImageMimeToExt[file.type];
+  if (!ext || file.size <= 0 || file.size > MAX_VEHICLE_IMAGE_BYTES) {
+    fail("/admin/kendaraan", "invalid-image");
+  }
+
+  const safeSlug = slug.replace(/[^a-z0-9-]/g, "") || "vehicle";
+  const filename = `${safeSlug}-${Date.now()}.${ext}`;
+  const uploadDir = path.join(process.cwd(), "public", "vehicles");
+  await mkdir(uploadDir, { recursive: true });
+
+  const buffer = Buffer.from(await file.arrayBuffer());
+  await writeFile(path.join(uploadDir, filename), buffer);
+
+  return `/api/vehicles/image/${filename}`;
+}
 
 function text(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -77,15 +104,52 @@ export async function createVehicle(formData: FormData) {
   const dailyRate = numeric(formData, "dailyRate", 1);
   const transmission = text(formData, "transmission");
   const status = text(formData, "status");
-  const imageUrl = text(formData, "imageUrl");
+  const fuel = text(formData, "fuel") || "Bensin";
+  const baggage = text(formData, "baggage");
+  const description = text(formData, "description");
   const slug = slugify(text(formData, "slug") || name);
-  if (!name || !categoryId || !year || !seats || !dailyRate || !slug || !["Manual", "Matic"].includes(transmission) || !["AVAILABLE", "RENTED", "MAINTENANCE", "INACTIVE"].includes(status)) fail("/admin/kendaraan", "invalid-vehicle");
+
+  if (
+    !name ||
+    !categoryId ||
+    !year ||
+    !seats ||
+    !dailyRate ||
+    !slug ||
+    !["Manual", "Matic"].includes(transmission) ||
+    !["AVAILABLE", "RENTED", "MAINTENANCE", "INACTIVE"].includes(status)
+  ) {
+    fail("/admin/kendaraan", "invalid-vehicle");
+  }
+
   const exists = await prisma.vehicle.findUnique({ where: { slug } });
   if (exists) fail("/admin/kendaraan", "duplicate-vehicle");
-  await prisma.vehicle.create({ data: { slug, name, year, categoryId, seats, dailyRate, transmission, status: status as "AVAILABLE" | "RENTED" | "MAINTENANCE" | "INACTIVE", features: [], imageUrl: imageUrl || null } });
-  revalidatePath("/admin");
-  revalidatePath("/admin/kendaraan");
-  revalidatePath("/kendaraan");
+
+  const imageFile = formData.get("imageFile");
+  let finalImageUrl = text(formData, "imageUrl") || null;
+  if (imageFile instanceof File && imageFile.size > 0) {
+    finalImageUrl = await saveUploadedVehicleImage(imageFile, slug);
+  }
+
+  await prisma.vehicle.create({
+    data: {
+      slug,
+      name,
+      year,
+      categoryId,
+      seats,
+      dailyRate,
+      transmission,
+      fuel,
+      baggage: baggage || null,
+      description: description || null,
+      status: status as "AVAILABLE" | "RENTED" | "MAINTENANCE" | "INACTIVE",
+      features: [],
+      imageUrl: finalImageUrl,
+    },
+  });
+
+  ["/", "/admin", "/admin/kendaraan", "/kendaraan"].forEach((p) => revalidatePath(p));
 }
 
 export async function updateVehicle(formData: FormData) {
@@ -102,7 +166,6 @@ export async function updateVehicle(formData: FormData) {
     const year = numeric(formData, "year", 1900);
     const seats = numeric(formData, "seats", 1);
     const transmission = text(formData, "transmission");
-    const imageUrl = text(formData, "imageUrl");
     const fuel = text(formData, "fuel") || "Bensin";
     const baggage = text(formData, "baggage");
     const description = text(formData, "description");
@@ -129,6 +192,12 @@ export async function updateVehicle(formData: FormData) {
     });
     if (conflict) fail("/admin/kendaraan", "duplicate-vehicle");
 
+    const imageFile = formData.get("imageFile");
+    let finalImageUrl = text(formData, "imageUrl") || null;
+    if (imageFile instanceof File && imageFile.size > 0) {
+      finalImageUrl = await saveUploadedVehicleImage(imageFile, slug);
+    }
+
     await prisma.vehicle.update({
       where: { id },
       data: {
@@ -143,7 +212,7 @@ export async function updateVehicle(formData: FormData) {
         description: description || null,
         dailyRate,
         status: status as "AVAILABLE" | "RENTED" | "MAINTENANCE" | "INACTIVE",
-        imageUrl: imageUrl || null,
+        imageUrl: finalImageUrl,
       },
     });
   } else {
@@ -156,22 +225,42 @@ export async function updateVehicle(formData: FormData) {
     });
   }
 
-  revalidatePath("/admin");
-  revalidatePath("/admin/kendaraan");
-  revalidatePath("/kendaraan");
+  ["/", "/admin", "/admin/kendaraan", "/kendaraan"].forEach((p) => revalidatePath(p));
 }
 
 export async function deleteVehicle(formData: FormData) {
   await requireAdmin();
   const id = text(formData, "id");
   if (!id) fail("/admin/kendaraan", "invalid-vehicle");
-  const vehicle = await prisma.vehicle.findUnique({ where: { id }, select: { _count: { select: { bookings: true } } } });
+
+  const vehicle = await prisma.vehicle.findUnique({
+    where: { id },
+    select: { id: true },
+  });
   if (!vehicle) fail("/admin/kendaraan", "invalid-vehicle");
-  if (vehicle._count.bookings > 0) fail("/admin/kendaraan", "vehicle-in-use");
-  await prisma.vehicle.delete({ where: { id } });
-  revalidatePath("/admin");
-  revalidatePath("/admin/kendaraan");
-  revalidatePath("/kendaraan");
+
+  // Hanya booking aktif atau selesai yang memblokir penghapusan kendaraan
+  const blockingBookings = await prisma.booking.count({
+    where: {
+      vehicleId: id,
+      status: { notIn: ["CANCELLED", "REJECTED"] },
+    },
+  });
+  if (blockingBookings > 0) fail("/admin/kendaraan", "vehicle-in-use");
+
+  await prisma.$transaction(async (tx) => {
+    await tx.booking.deleteMany({
+      where: {
+        vehicleId: id,
+        status: { in: ["CANCELLED", "REJECTED"] },
+      },
+    });
+    await tx.vehicle.delete({ where: { id } });
+  });
+
+  ["/", "/admin", "/admin/kendaraan", "/admin/pemesanan", "/kendaraan"].forEach((p) =>
+    revalidatePath(p)
+  );
 }
 export async function updateBookingStatus(formData: FormData) {
   await requireAdmin();
@@ -180,7 +269,7 @@ export async function updateBookingStatus(formData: FormData) {
   const note = text(formData, "note");
   const cancelReason = text(formData, "cancelReason");
 
-  if (!id || !["PENDING_PAYMENT", "AWAITING_VERIFICATION", "CONFIRMED", "ACTIVE", "COMPLETED", "CANCELLED", "REJECTED"].includes(status)) {
+  if (!id || !["PENDING_PAYMENT", "CONFIRMED", "ACTIVE", "COMPLETED", "CANCELLED", "REJECTED"].includes(status)) {
     fail("/admin/pemesanan", "invalid-booking");
   }
 
@@ -191,13 +280,13 @@ export async function updateBookingStatus(formData: FormData) {
   if (!existingBooking) fail("/admin/pemesanan", "invalid-booking");
 
   const updateData: {
-    status: "PENDING_PAYMENT" | "AWAITING_VERIFICATION" | "CONFIRMED" | "ACTIVE" | "COMPLETED" | "CANCELLED" | "REJECTED";
+    status: "PENDING_PAYMENT" | "CONFIRMED" | "ACTIVE" | "COMPLETED" | "CANCELLED" | "REJECTED";
     note?: string | null;
     cancelledAt?: Date;
     rejectedAt?: Date;
     cancelReason?: string | null;
   } = {
-    status: status as "PENDING_PAYMENT" | "AWAITING_VERIFICATION" | "CONFIRMED" | "ACTIVE" | "COMPLETED" | "CANCELLED" | "REJECTED",
+    status: status as "PENDING_PAYMENT" | "CONFIRMED" | "ACTIVE" | "COMPLETED" | "CANCELLED" | "REJECTED",
   };
 
   if (note) updateData.note = note;

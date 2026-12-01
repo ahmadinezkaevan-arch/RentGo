@@ -341,7 +341,6 @@ export function BookingDetailModal({
                   className="mt-1.5 h-10 w-full rounded-lg border border-[#CCD8EB] bg-white px-3 text-xs font-semibold text-[#17263B] outline-none focus:border-[#245FD4]"
                 >
                   <option value="PENDING_PAYMENT">Menunggu Pembayaran</option>
-                  <option value="AWAITING_VERIFICATION">Menunggu Verifikasi</option>
                   <option value="CONFIRMED">Dikonfirmasi (DP Terverifikasi)</option>
                   <option value="ACTIVE">Sedang Berjalan (Unit Diserahterimakan)</option>
                   <option value="COMPLETED">Selesai (Kendaraan Dikembalikan)</option>

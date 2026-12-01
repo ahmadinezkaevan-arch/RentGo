@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { logout } from "@/app/auth/actions";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { UserNavDropdown } from "@/components/user-nav-dropdown";
 import { getCurrentUser } from "@/lib/auth";
 import { getLocale, pick } from "@/lib/i18n";
 
@@ -16,18 +16,6 @@ const navLinks = [
   { id: "Tentang Kami", en: "About Us", href: "/tentang-kami", key: "tentang" },
   { id: "Bantuan", en: "Help", href: "/faq", key: "faq" },
 ] as const;
-
-function Icon({ name, className }: { name: "bell" | "logout"; className?: string }) {
-  const paths = {
-    bell: <><path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16l-2-2Z" /><path d="M10 20a2 2 0 0 0 4 0" /></>,
-    logout: <><path d="M10 17l5-5-5-5" /><path d="M15 12H3" /><path d="M12 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5" /></>,
-  };
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" className={className} aria-hidden="true">{paths[name]}</svg>;
-}
-
-function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-}
 
 export async function SiteHeader({ activePage }: SiteHeaderProps) {
   const [user, locale] = await Promise.all([getCurrentUser(), getLocale()]);
@@ -48,13 +36,7 @@ export async function SiteHeader({ activePage }: SiteHeaderProps) {
         <div className="flex items-center gap-2 sm:gap-4">
           <LanguageSwitcher locale={locale} />
           {user ? (
-            <div className="flex items-center gap-2 sm:gap-4">
-              <Link href="/profile" className="flex items-center gap-3" aria-label={pick(locale, { id: "Buka profil", en: "Open profile" })}>
-                <span className="hidden text-right lg:block"><span className="block text-sm font-semibold text-[#132033]">{user.name}</span><span className="block text-xs font-semibold text-[#667085]">{roleLabel}</span></span>
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-[#0E3FA8] text-sm font-semibold text-white sm:h-11 sm:w-11">{initials(user.name)}</span>
-              </Link>
-              <form action={logout} className="hidden sm:block"><button type="submit" className="grid h-10 w-10 place-items-center rounded-lg border border-[#D5DDEA] text-[#526176] hover:border-[#0E3FA8] hover:text-[#0E3FA8]" aria-label={pick(locale, { id: "Keluar", en: "Log out" })}><Icon name="logout" className="h-5 w-5" /></button></form>
-            </div>
+            <UserNavDropdown user={user} roleLabel={roleLabel} locale={locale} />
           ) : (
             <Link
               href="/login"

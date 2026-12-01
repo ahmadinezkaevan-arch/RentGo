@@ -492,7 +492,7 @@ export function VehicleTable({
                               disabled={vehicle._count.bookings > 0}
                               title={
                                 vehicle._count.bookings > 0
-                                  ? "Tidak dapat dihapus karena sudah memiliki riwayat pemesanan"
+                                  ? "Tidak dapat dihapus karena memiliki pemesanan aktif atau selesai"
                                   : "Hapus armada"
                               }
                               className="inline-flex items-center gap-1 rounded-lg border border-[#F6C5CB] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#C23B4A] transition-colors hover:bg-[#FDE5E7] disabled:cursor-not-allowed disabled:border-[#E1E6EC] disabled:bg-[#F8FAFC] disabled:text-[#AEB8C8]"
