@@ -59,8 +59,6 @@ export function CheckoutForm({ vehicle, user, locale, error, action }: CheckoutF
   const [endDate, setEndDate] = useState(defaultEnd);
   const [fullName, setFullName] = useState(user.name);
   const [phone, setPhone] = useState(user.phone ?? "");
-  const [voucherCode, setVoucherCode] = useState("");
-  const [voucherMsg, setVoucherMsg] = useState("");
 
   const available = vehicle.status === "AVAILABLE";
 
@@ -147,14 +145,6 @@ export function CheckoutForm({ vehicle, user, locale, error, action }: CheckoutF
       text: t("Selamat! Anda mendapatkan diskon durasi sewa maksimal 20%!", "Congrats! You got the maximum 20% duration discount!"),
     };
   }, [isValidRange, rentalDays, locale]);
-
-  function handleApplyVoucher() {
-    if (!voucherCode.trim()) {
-      setVoucherMsg("");
-      return;
-    }
-    setVoucherMsg(t("Voucher belum tersedia untuk armada ini.", "Voucher is not valid for this vehicle."));
-  }
 
   return (
     <form action={action} className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_25rem]">
@@ -425,32 +415,6 @@ export function CheckoutForm({ vehicle, user, locale, error, action }: CheckoutF
                 <p>{promoTip.text}</p>
               </div>
             )}
-
-            {/* Voucher Code */}
-            <div className="mt-5">
-              <label className="block text-sm font-semibold text-[#344054]">
-                {t("Kode Voucher", "Voucher Code")}
-              </label>
-              <div className="mt-2 flex gap-2">
-                <input
-                  value={voucherCode}
-                  onChange={(e) => {
-                    setVoucherCode(e.target.value);
-                    setVoucherMsg("");
-                  }}
-                  className="h-11 min-w-0 flex-1 rounded-lg border border-[#C8D0DD] bg-white px-3 text-sm outline-none placeholder:text-[#8A94A6] focus:border-[#0E3FA8]"
-                  placeholder={t("Masukkan kode", "Enter code")}
-                />
-                <button
-                  type="button"
-                  onClick={handleApplyVoucher}
-                  className="rounded-lg border border-[#0E3FA8] px-4 text-xs font-semibold text-[#0E3FA8] hover:bg-[#EEF4FF]"
-                >
-                  {t("Pakai", "Apply")}
-                </button>
-              </div>
-              {voucherMsg && <p className="mt-1 text-xs text-[#B42318]">{voucherMsg}</p>}
-            </div>
 
             {/* Syarat & Ketentuan */}
             <label className="mt-5 flex items-start gap-3 text-xs font-medium text-[#5D6677]">

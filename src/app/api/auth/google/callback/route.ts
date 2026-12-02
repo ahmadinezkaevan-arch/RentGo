@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
     if (!user.isActive) return redirectWithError(request, from, "google-account-inactive");
 
     await createSession(user.id);
-    const response = NextResponse.redirect(new URL(user.role === "ADMIN" ? "/admin" : "/profile", request.url));
+    const response = NextResponse.redirect(new URL(user.role === "ADMIN" ? "/admin" : "/", request.url));
     response.cookies.delete(OAUTH_COOKIE);
     return response;
   } catch {

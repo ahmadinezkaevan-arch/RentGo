@@ -122,7 +122,7 @@ export default async function FAQPage() {
             <p className="mt-1 text-sm leading-6 text-[#5c6b7f]">{t("Ceritakan nomor booking dan kendala Anda agar kami dapat membantu lebih cepat.", "Share your booking number and issue so we can help faster.")}</p>
           </div>
           <div className="space-y-3 p-5 text-sm">
-            <a href="tel:08001736846" className="flex items-center gap-3 font-semibold text-[#283a52] hover:text-[#1346a0]"><Icon name="phone" className="h-4 w-4 text-[#147c4c]"/>0800-1-RENTGO</a>
+            <a href="tel:085847669812" className="flex items-center gap-3 font-semibold text-[#283a52] hover:text-[#1346a0]"><Icon name="phone" className="h-4 w-4 text-[#147c4c]"/>0858-4766-9812</a>
             <p className="flex items-center gap-3 text-[#5c6b7f]"><Icon name="clock" className="h-4 w-4 text-[#147c4c]"/>{t("Setiap hari, 08.00-20.00 WIB", "Daily, 08:00-20:00 WIB")}</p>
           </div>
         </div>

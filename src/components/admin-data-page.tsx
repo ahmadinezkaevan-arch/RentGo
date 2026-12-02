@@ -43,7 +43,7 @@ const pages: Record<Section, {
     title: "Verifikasi dokumen",
     description: "Periksa kelengkapan KTP pelanggan sebelum booking diproses.",
     tableTitle: "Antrean verifikasi",
-    note: "Data demo untuk kebutuhan presentasi.",
+    note: "",
     columns: ["Pelanggan", "KTP", "Tanggal unggah", "Status", "Aksi"],
     rows: [["Budi Santoso", "Tersedia", "14 Sep 2026", "Menunggu", "Periksa"], ["Dewi Kartika", "Tersedia", "14 Sep 2026", "Menunggu", "Periksa"], ["Fajar Nugraha", "Belum unggah", "13 Sep 2026", "Belum lengkap", "Periksa"]],
   },
@@ -78,7 +78,7 @@ export function AdminDataPage({ section }: { section: Section }) {
       <section className="mt-6 overflow-hidden rounded-xl border border-[#E1E6EC] bg-white">
         <div className="border-b border-[#EDF0F3] px-5 py-4">
           <h2 className="font-bold">{page.tableTitle} ({page.rows.length})</h2>
-          <p className="mt-1 text-xs text-[#66758A]">{page.note}</p>
+          {page.note ? <p className="mt-1 text-xs text-[#66758A]">{page.note}</p> : null}
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">

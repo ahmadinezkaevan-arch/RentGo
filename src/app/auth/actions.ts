@@ -33,7 +33,7 @@ export async function login(formData: FormData) {
     await prisma.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(password) } });
   }
   await createSession(user.id);
-  redirect(user.role === "ADMIN" ? "/admin" : nextPath ?? "/profile");
+  redirect(user.role === "ADMIN" ? "/admin" : nextPath ?? "/");
 }
 
 export async function register(formData: FormData) {
@@ -57,7 +57,7 @@ export async function register(formData: FormData) {
   });
 
   await createSession(user.id);
-  redirect("/profile");
+  redirect(nextPath ?? "/");
 }
 
 export async function logout() {
